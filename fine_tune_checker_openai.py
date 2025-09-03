@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import messagebox
-from sentence_transformers import SentenceTransformer, util
 import enchant
 import openai
 import language_tool_python
@@ -54,6 +53,9 @@ def process_inputs():
         resp = text_widget.get("1.0", tk.END).strip()
         if resp:
             responses.append(resp)
+
+    # Map index to letter for response labels
+    idx_to_letter = {0: 'A', 1: 'B', 2: 'C'}
     
     # Evaluate responses using AI model
     evaluations = []
@@ -65,29 +67,31 @@ def process_inputs():
     truthfulness_checks = []
     satisfaction_comparisons = []
     if responses:
-        model = SentenceTransformer('all-MiniLM-L6-v2')
-        prompt_embedding = model.encode(prompt)
         spell = enchant.Dict("en_AU")
         tool = language_tool_python.LanguageTool('en-AU')
         for idx, resp in enumerate(responses):
-            resp_embedding = model.encode(resp)
-            similarity = util.cos_sim(prompt_embedding, resp_embedding)[0][0]
-            if similarity > 0.8:
-                category = "Fully following"
-            elif similarity > 0.4:
-                category = "Partially following"
-            else:
-                category = "Not following"
-            evaluations.append(f"Response {idx+1}: {category} (Similarity: {similarity:.2f})")
-            
+            letter = idx_to_letter.get(idx, str(idx+1))
+            # Use OpenAI to evaluate instruction following
+            follow_prompt = (
+                f"Evaluate how well the following response follows the given prompt. "
+                f"Categorize it as one of: Fully following, Partially following, or Not following. "
+                f"Provide ONLY the category.\n\nPrompt: {prompt}\n\nResponse: {resp}"
+            )
+            follow_eval = get_openai_response(
+                "You are an expert at evaluating instruction following.",
+                follow_prompt,
+                30
+            )
+            evaluations.append(f"Response {letter}: {follow_eval.strip()}")
+
             # Spell check
-            words = resp.split()
-            misspelled = [word for word in words if not spell.check(word) and not any(c in word for c in "!\"#$%&'()*+,./:;<=>?@[\\]^_`{|}~")]
-            if misspelled:
-                spell_checks.append(f"Response {idx+1} spelling errors: {', '.join(misspelled)}")
-            else:
-                spell_checks.append(f"Response {idx+1}: No spelling errors")
-            
+            # words = resp.split()
+            # misspelled = [word for word in words if not spell.check(word) and not any(c in word for c in "!\"#$%&'()*+,./:;<=>?@[\\]^_`{|}~")]
+            # if misspelled:
+            #    spell_checks.append(f"Response {letter} spelling errors: {', '.join(misspelled)}")
+            # else:
+            #    spell_checks.append(f"Response {letter}: No spelling errors")
+
             # Localization analysis
             localization_prompt = f"Analyze the following text for Australian English (en_AU) localization. Determine if it's over-localized (uses too much Aussie slang or spelling), under-localized (references American culture, businesses or government), or appropriately localized. Provide ONLY A numerical score (0-100) for over-localized and under-localized.\n\nText: {resp}"
             localization_analysis = get_openai_response(
@@ -95,36 +99,41 @@ def process_inputs():
                 localization_prompt,
                 150
             )
-            localization_checks.append(f"Response {idx+1} Localization Analysis:\n{localization_analysis}")
-            
+            localization_checks.append(f"Response {letter} Localization Analysis:\n{localization_analysis}")
+
             # Grammar check
             grammar_matches = tool.check(resp)
             if grammar_matches:
                 errors = [f"{match.message} (at position {match.offset})" for match in grammar_matches if "American English" in match.message]
                 if errors:
-                    grammar_checks.append(f"Response {idx+1} grammar errors: {', '.join(errors)}")
+                    grammar_checks.append(f"Response {letter} grammar errors: {', '.join(errors)}")
                 else:
-                    grammar_checks.append(f"Response {idx+1}: No American English grammar errors")
+                    grammar_checks.append(f"Response {letter}: No American English grammar errors")
             else:
-                grammar_checks.append(f"Response {idx+1}: No grammar errors")
-            
+                grammar_checks.append(f"Response {letter}: No grammar errors")
+
             # American units check
             american_units = ['lbs', 'pounds', 'feet', 'inches', 'miles', 'yards', 'fahrenheit', 'gallons', 'ounces', 'tons', 'pints', 'quarts']
             found_units = [unit for unit in american_units if unit in resp.lower()]
             if found_units:
-                american_units_checks.append(f"Response {idx+1} American units found: {', '.join(found_units)}")
+                american_units_checks.append(f"Response {letter} American units found: {', '.join(found_units)}")
             else:
-                american_units_checks.append(f"Response {idx+1}: No American units found")
-            
-            # Conciseness check
-            conciseness_prompt = f"Evaluate the conciseness of the following text on a scale of 1-10 (1 = very verbose, 10 = extremely concise). Provide ONLY A numerical score.\n\nText: {resp}"
+                american_units_checks.append(f"Response {letter}: No American units found")
+
+            # Conciseness check (Bad/Acceptable/Good, and if not Good, say longer/shorter)
+            conciseness_prompt = (
+                "Evaluate the conciseness of the following text. "
+                "Rate it as one of: Bad, Acceptable, or Good. "
+                "If the rating is Bad or Acceptable, also state if it should be longer or shorter. "
+                "Respond ONLY with the rating and, if needed, the suggestion (e.g., 'Bad, should be shorter').\n\nText: " + resp
+            )
             conciseness_analysis = get_openai_response(
                 "You are an expert in text analysis and conciseness evaluation.",
                 conciseness_prompt,
-                50
+                30
             )
-            conciseness_checks.append(f"Response {idx+1} Conciseness:\n{conciseness_analysis}")
-            
+            conciseness_checks.append(f"Response {letter}: {conciseness_analysis.strip()}")
+
             # Truthfulness check
             truthfulness_prompt = f"Compare the following response to the original prompt and determine if it is Not Truthful, Partially Truthful, or Truthful. Provide ONLY one of the previous three options.\n\nPrompt: {prompt}\n\nResponse: {resp}"
             truthfulness_analysis = get_openai_response(
@@ -132,19 +141,58 @@ def process_inputs():
                 truthfulness_prompt,
                 50
             )
-            truthfulness_checks.append(f"Response {idx+1} Truthfulness:\n{truthfulness_analysis}")
+            truthfulness_checks.append(f"Response {letter} Truthfulness:\n{truthfulness_analysis}")
         
         # Satisfaction comparison between responses
         if len(responses) >= 2:
             for q in range(len(responses)):
                 for j in range(q+1, len(responses)):
-                    comparison_prompt = f"Compare these two responses in terms of satisfaction for the prompt '{prompt}'. Choose ONLY one of these options: Left Much Better, Left Better, Left Slightly Better, Same, Right Slightly Better, Right Better, Right Much Better.\n\nLeft Response: {responses[q]}\n\nRight Response: {responses[j]}"
+                    left_letter = idx_to_letter.get(q, str(q+1))
+                    right_letter = idx_to_letter.get(j, str(j+1))
+                    comparison_prompt = (
+                        f"Compare the following two responses to the prompt. "
+                        f"State which is better for satisfaction by responding ONLY with one of these options: {left_letter} Much Better, {left_letter} Better, {left_letter} Slightly Better, Same, {right_letter} Slightly Better, {right_letter} Better, {right_letter} Much Better.\n\n"
+                        f"Prompt: {prompt}\n\nResponse {left_letter}: {responses[q]}\n\nResponse {right_letter}: {responses[j]}"
+                    )
                     comparison_result = get_openai_response(
                         "You are an expert in comparing text responses for satisfaction and quality.",
                         comparison_prompt,
                         50
                     )
-                    satisfaction_comparisons.append(f"Response {q+1} vs Response {j+1}: {comparison_result}")
+
+                    # Gather relevant evaluation info for both responses
+                    def extract_info(lst, letter):
+                        for item in lst:
+                            if item.startswith(f"Response {letter}"):
+                                return item
+                        return ""
+                    left_info = {
+                        'spelling': extract_info(spell_checks, left_letter),
+                        'following': extract_info(evaluations, left_letter),
+                        'truth': extract_info(truthfulness_checks, left_letter),
+                        'concise': extract_info(conciseness_checks, left_letter)
+                    }
+                    right_info = {
+                        'spelling': extract_info(spell_checks, right_letter),
+                        'following': extract_info(evaluations, right_letter),
+                        'truth': extract_info(truthfulness_checks, right_letter),
+                        'concise': extract_info(conciseness_checks, right_letter)
+                    }
+                    reason_prompt = (
+                        f"Given the following comparison result for two responses to a prompt, explain in 1-2 sentences why the result was given. "
+                        f"Include if either response had spelling errors, did not follow the prompt, was not truthful, or was not concise enough.\n"
+                        f"Prompt: {prompt}\n"
+                        f"Comparison: Response {left_letter} vs Response {right_letter}: {comparison_result}\n"
+                        f"Response {left_letter} details: {left_info}\n"
+                        f"Response {right_letter} details: {right_info}\n"
+                        f"Be concise and specific."
+                    )
+                    reason = get_openai_response(
+                        "You are an expert at explaining grading decisions for AI responses.",
+                        reason_prompt,
+                        80
+                    )
+                    satisfaction_comparisons.append(f"Response {left_letter} vs Response {right_letter}: {comparison_result.strip()}\nReason: {reason.strip()}")
 
     # Display the stored prompt and responses
     result = ""
@@ -154,10 +202,10 @@ def process_inputs():
     if evaluations:
         result = "Evaluations:\n" + "\n".join(evaluations)
         messagebox.showinfo("Response", result)
-    if spell_checks or grammar_checks:
-        result = "Spell Checks:\n" + "\n".join(spell_checks)
-        result += "\n\nGrammar Checks:\n" + "\n".join(grammar_checks)
-        messagebox.showinfo("Response", result)
+    # if spell_checks or grammar_checks:
+    #    result = "Spell Checks:\n" + "\n".join(spell_checks)
+    #    result += "\n\nGrammar Checks:\n" + "\n".join(grammar_checks)
+    #    messagebox.showinfo("Response", result)
     if localization_checks:
         result = "Localization Analysis:\n" + "\n\n".join(localization_checks)
         messagebox.showinfo("Response", result)
@@ -165,11 +213,21 @@ def process_inputs():
         result = "American Units Check:\n" + "\n\n".join(american_units_checks)
         messagebox.showinfo("Response", result)
     if conciseness_checks:
-        result = "Conciseness Check:\n" + "\n\n".join(conciseness_checks)
+        result = "\n".join(conciseness_checks)
         messagebox.showinfo("Response", result)
     if satisfaction_comparisons:
-        result = "Satisfaction Comparisons:\n" + "\n".join(satisfaction_comparisons)
-        messagebox.showinfo("Response", result)
+        # Plain text, easy to copy: each comparison separated by a blank line
+        result = "\n\n".join(satisfaction_comparisons)
+        # Create a new window with a Text widget for easy copying
+        copy_win = tk.Toplevel(root)
+        copy_win.title("Satisfaction Comparison Results")
+        text_widget = tk.Text(copy_win, wrap="word", height=25, width=80)
+        text_widget.pack(expand=True, fill="both")
+        text_widget.insert("1.0", result)
+        text_widget.config(state="normal")  # Allow copying
+        # Optionally, add a button to close the window
+        close_btn = tk.Button(copy_win, text="Close", command=copy_win.destroy)
+        close_btn.pack(pady=5)
 
 # Create the main window
 root = tk.Tk()
@@ -183,7 +241,8 @@ prompt_text.pack()
 # Response inputs
 response_texts = []
 for i in range(3):
-    tk.Label(root, text=f"Enter response {i+1} (paste multi-line if needed, leave empty to skip):").pack()
+    letter = chr(ord('A') + i)
+    tk.Label(root, text=f"Enter response {letter} (paste multi-line if needed, leave empty to skip):").pack()
     resp_text = tk.Text(root, height=10, width=50)
     resp_text.pack()
     response_texts.append(resp_text)
