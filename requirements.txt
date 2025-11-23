@@ -1,0 +1,7 @@
+flask
+openai
+language-tool-python
+python-dotenv
+sentence-transformers
+pyenchant
+ollama
