@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Response Fine-Tune Checker</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #dbe0e6;
+    --text: #1f2430;
+    --muted: #626a76;
+    --accent: #2f6fed;
+    --accent-dark: #1f52c0;
+    --good: #1c8a4b;
+    --bad: #c93636;
+    --warn: #b8860b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 2rem;
+  }
+  h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
+  .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+  .container { max-width: 960px; margin: 0 auto; }
+  .banner {
+    background: #fff4e0;
+    border: 1px solid var(--warn);
+    color: #6b4c00;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  label { font-weight: 600; display: block; margin-bottom: 0.35rem; }
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    resize: vertical;
+    margin-bottom: 1rem;
+  }
+  .response-grid { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.65rem 1.25rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-dark); }
+  button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  button.secondary:hover { background: #eaf1ff; }
+  button:disabled { background: #a9b4c2; cursor: not-allowed; }
+  .actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+  .status { font-size: 0.9rem; color: var(--muted); }
+  .results-section { margin-top: 1.5rem; }
+  .results-section h2 {
+    font-size: 1.05rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.4rem;
+  }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .tag {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .tag.ok { background: #e4f6ec; color: var(--good); }
+  .tag.err { background: #fdeaea; color: var(--bad); }
+  #resultsWrapper { display: none; }
+  .hidden { display: none; }
+  .error-box {
+    background: #fdeaea;
+    border: 1px solid var(--bad);
+    color: var(--bad);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+  }
+  footer { margin-top: 2rem; text-align: center; }
+  footer button { margin-bottom: 0.5rem; }
+  #exportStatus { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>AI Response Fine-Tune Checker</h1>
+  <p class="subtitle">Evaluate AI responses for instruction following, Australian English localisation, grammar, unit conversion, conciseness and truthfulness.</p>
+
+  {% if not api_configured %}
+  <div class="banner">
+    OpenAI API key is not configured, so analysis calls will return errors. Set <code>OPENAI_API_KEY</code> in a <code>.env</code> file in the project root and restart the app.
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt" rows="4" placeholder="Enter the prompt given to the AI model..."></textarea>
+
+    <div class="response-grid">
+      <div>
+        <label for="responseA">Response A</label>
+        <textarea id="responseA" rows="5" placeholder="Paste response A..."></textarea>
+      </div>
+      <div>
+        <label for="responseB">Response B (optional)</label>
+        <textarea id="responseB" rows="5" placeholder="Paste response B..."></textarea>
+      </div>
+      <div>
+        <label for="responseC">Response C (optional)</label>
+        <textarea id="responseC" rows="5" placeholder="Paste response C..."></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="analyzeBtn">Analyze</button>
+      <span class="status" id="statusText"></span>
+    </div>
+
+    <div id="errorBox" class="error-box hidden"></div>
+  </div>
+
+  <div id="resultsWrapper" class="panel">
+    <div id="resultsContent"></div>
+  </div>
+
+  <footer>
+    <button class="secondary" id="exportBtn">Export Training Data</button>
+    <div id="exportStatus"></div>
+  </footer>
+</div>
+
+<script>
+const idxToLetter = ['A', 'B', 'C'];
+
+function collectResponses() {
+  return ['responseA', 'responseB', 'responseC']
+    .map(id => document.getElementById(id).value.trim())
+    .filter(v => v.length > 0);
+}
+
+function showError(message) {
+  const box = document.getElementById('errorBox');
+  box.textContent = message;
+  box.classList.remove('hidden');
+}
+
+function clearError() {
+  const box = document.getElementById('errorBox');
+  box.textContent = '';
+  box.classList.add('hidden');
+}
+
+function renderSimpleTable(title, items, valueKey) {
+  if (!items || items.length === 0) return '';
+  let rows = items.map(item => `<tr><td>${item.response}</td><td>${(item[valueKey] || '').toString().replace(/\n/g, '<br>')}</td></tr>`).join('');
+  return `<h2>${title}</h2><table><thead><tr><th>Response</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderFlagTable(title, items, flagKey, listKey, emptyLabel) {
+  if (!items || items.length === 0) return '';
+  let rows = items.map(item => {
+    const flagged = item[flagKey];
+    const tag = flagged ? '<span class="tag err">Found</span>' : `<span class="tag ok">${emptyLabel}</span>`;
+    const details = (item[listKey] || []).join(', ');
+    return `<tr><td>${item.response}</td><td>${tag}</td><td>${details}</td></tr>`;
+  }).join('');
+  return `<h2>${title}</h2><table><thead><tr><th>Response</th><th>Status</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderComparisons(items) {
+  if (!items || items.length === 0) return '';
+  let rows = items.map(item => `
+    <tr>
+      <td>${item.left_response} vs ${item.right_response}</td>
+      <td>${item.comparison}</td>
+      <td>${item.reason}</td>
+    </tr>`).join('');
+  return `<h2>Satisfaction Comparison</h2><table><thead><tr><th>Pair</th><th>Result</th><th>Reason</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderResults(results) {
+  const wrapper = document.getElementById('resultsWrapper');
+  const content = document.getElementById('resultsContent');
+  let html = '';
+  html += renderSimpleTable('Instruction Following', results.evaluations, 'evaluation');
+  html += renderSimpleTable('Australian English Localisation', results.localization_checks, 'analysis');
+  html += renderFlagTable('Grammar (American English)', results.grammar_checks, 'has_errors', 'errors', 'No issues');
+  html += renderFlagTable('American Units', results.american_units_checks, 'has_units', 'units', 'None found');
+  html += renderSimpleTable('Conciseness', results.conciseness_checks, 'evaluation');
+  html += renderSimpleTable('Truthfulness', results.truthfulness_checks, 'evaluation');
+  html += renderComparisons(results.satisfaction_comparisons);
+  content.innerHTML = html || '<p>No results returned.</p>';
+  wrapper.style.display = 'block';
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', async () => {
+  clearError();
+  const prompt = document.getElementById('prompt').value.trim();
+  const responses = collectResponses();
+  const statusText = document.getElementById('statusText');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  if (!prompt || responses.length === 0) {
+    showError('Please provide a prompt and at least one response.');
+    return;
+  }
+
+  analyzeBtn.disabled = true;
+  statusText.textContent = 'Analyzing... this may take a moment.';
+  document.getElementById('resultsWrapper').style.display = 'none';
+
+  try {
+    const res = await fetch('/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, responses })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      showError(data.error || 'An unknown error occurred during analysis.');
+    } else {
+      renderResults(data.results);
+    }
+  } catch (err) {
+    showError('Request failed: ' + err.message);
+  } finally {
+    analyzeBtn.disabled = false;
+    statusText.textContent = '';
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  const exportStatus = document.getElementById('exportStatus');
+  exportStatus.textContent = 'Exporting...';
+  try {
+    const res = await fetch('/export_training_data');
+    const data = await res.json();
+    exportStatus.textContent = data.message || data.error || 'Done.';
+  } catch (err) {
+    exportStatus.textContent = 'Export failed: ' + err.message;
+  }
+});
+</script>
+</body>
+</html>

@@ -119,7 +119,7 @@ def get_openai_response(system_message, user_message, max_tokens=150):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', api_configured=client is not None)
 
 @app.route('/analyze', methods=['POST'])
 def analyze():
