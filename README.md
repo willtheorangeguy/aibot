@@ -1,72 +1,77 @@
-# AI Fine-Tune Checker (OpenAI Version)
+<!-- Logo -->
+<h1 align="center">aibot</h1>
 
-This application has been converted from using Ollama to using the OpenAI API for AI-powered text analysis.
+<!-- Tagline -->
+<h4 align="center">A grader for AI model responses — instruction following, Australian English, units, conciseness and truthfulness, in a browser or on the desktop.</h4>
 
-## Setup Instructions
+<!-- Badges -->
+<div align="center">
+  <!-- Issues -->
+  <img alt="GitHub Issues" src="https://img.shields.io/github/issues/willtheorangeguy/aibot">
+  <!-- Pull Requests -->
+  <img alt="GitHub Pull Requests" src="https://img.shields.io/github/issues-pr/willtheorangeguy/aibot">
+</div>
 
-### 1. Install Required Dependencies
+<!-- Nav -->
+<p align="center">
+  <a href="#key-features">Key Features</a> •
+  <a href="#installation">Installation</a> •
+  <a href="#usage">Usage</a> •
+  <a href="#documentation">Documentation</a> •
+  <a href="#support">Support</a> •
+  <a href="#contributing">Contributing</a> •
+  <a href="#license">License</a>
+</p>
 
-Make sure you have the following Python packages installed:
+Paste a prompt and up to three candidate responses. Each response is scored on six axes, and where there is more than one, every pair is compared head to head with a written reason for the call.
+
+It was built for reviewing model output against an Australian English style guide, so the localisation and unit checks look for Americanisms specifically.
+
+## Key Features
+
+* Six checks per response — instruction following, localisation, grammar, American units, conciseness and truthfulness.
+* Pairwise comparison of every response against every other, each with a one-sentence justification.
+* A Flask web interface (`app.py`) that renders the results as tables, and two Tkinter desktop variants.
+* Two backends: the OpenAI API, or a local [Ollama](https://ollama.com/) model with no data leaving the machine.
+* Deterministic checks (grammar, units) run locally regardless of backend, so they cost nothing and cannot hallucinate.
+* A feedback endpoint that stores corrections as few-shot examples and as an OpenAI fine-tuning `.jsonl`.
+
+## Installation
 
 ```bash
-pip install openai python-dotenv sentence-transformers pyenchant language-tool-python tkinter
+pip install -r requirements.txt
+echo "OPENAI_API_KEY=sk-..." > .env
 ```
 
-### 2. Configure OpenAI API Key
-
-1. Copy `.env.example` to `.env`:
-   ```bash
-   copy .env.example .env
-   ```
-
-2. Edit the `.env` file and replace `your-openai-api-key-here` with your actual OpenAI API key:
-   ```
-   OPENAI_API_KEY=sk-your-actual-api-key-here
-   ```
-
-3. Get your OpenAI API key from: https://platform.openai.com/api-keys
-
-### 3. Run the Application
-
-```bash
-python fine_tune_checker_openai.py
-```
-
-## Features
-
-The application provides the following AI-powered analysis features:
-
-- **Similarity Analysis**: Uses sentence transformers to check how well responses follow the prompt
-- **Spell Check**: Australian English spell checking
-- **Localization Analysis**: Evaluates Australian English localization using OpenAI GPT-5-mini
-- **Grammar Check**: Australian English grammar checking
-- **American Units Detection**: Identifies American units that should be converted to metric
-- **Conciseness Evaluation**: Rates response conciseness using OpenAI GPT-5-mini
-- **Truthfulness Check**: Evaluates response truthfulness using OpenAI GPT-5-mini
-- **Response Comparison**: Compares multiple responses for satisfaction using OpenAI GPT-5-mini
-
-## Changes from Ollama Version
-
-- Replaced `ollama` package with `openai` package
-- Added environment variable support with `python-dotenv`
-- Added error handling for API failures
-- Created helper function for consistent API calls
-- Uses GPT-5-mini model for all AI evaluations
-- Added API key validation
+`docs/installation.md` covers the Ollama path, the `pyenchant` native dependency, and the Java runtime that `language-tool-python` downloads on first use.
 
 ## Usage
 
-1. Enter your prompt in the text area
-2. Enter up to 3 responses in the response text areas (leave empty to skip)
-3. Click "Store and Display" to run the analysis
-4. Review the results in popup dialogs
+```bash
+python app.py
+```
 
-## Cost Considerations
+Open <http://127.0.0.1:5000/>, paste a prompt and one to three responses, and press **Analyze**.
 
-This application uses OpenAI's GPT-5-mini model, which incurs usage costs. Each analysis may make multiple API calls depending on the number of responses being analyzed. Monitor your OpenAI usage to avoid unexpected charges.
+For the desktop version, `python fine_tune_checker_openai.py` (OpenAI) or `python fine_tune_checker.py` (Ollama).
 
-## Troubleshooting
+## Documentation
 
-- **"OpenAI API key not set" error**: Make sure your `.env` file contains a valid OpenAI API key
-- **Import errors**: Ensure all required packages are installed in your Python environment
-- **API errors**: Check your internet connection and verify your OpenAI API key is valid and has sufficient credits
+Full documentation lives in [`docs/`](docs/README.md):
+[Quickstart](docs/quickstart.md) · [Installation](docs/installation.md) · [Usage](docs/usage.md) · [Configuration](docs/configuration.md) · [API](docs/api.md) · [Architecture](docs/architecture.md) · [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md)
+
+> **Read [`docs/roadmap.md`](docs/roadmap.md) before trusting a score.** Several checks measure something narrower than their label suggests, and one of the four entry points grades instruction following by a method that does not measure it.
+
+## Support
+
+File an [issue](https://github.com/willtheorangeguy/aibot/issues/new/choose).
+
+## Contributing
+
+Contributions welcome. See the org-wide [Contributing Guide](https://github.com/willtheorangeguy/.github/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/willtheorangeguy/.github/blob/main/CODE_OF_CONDUCT.md).
+
+## License
+
+MIT — see [`LICENSE.md`](LICENSE.md).
+
+Responses you paste in are sent to whichever backend you configured. With the OpenAI backend that means OpenAI; with Ollama it stays on your machine.
