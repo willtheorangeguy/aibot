@@ -5,7 +5,7 @@ three candidate answers; it returns six per-response checks and a head-to-head c
 of every pair. There are four entry points over the same idea — one Flask web app and
 three Tkinter desktop scripts — differing in backend and in which checks are enabled.
 
-```
+```text
 aibot/
 ├── app.py                       Flask web app — OpenAI backend, the primary interface
 ├── templates/index.html         its single page: form, results tables, export button

@@ -21,7 +21,7 @@ see [`installation.md`](./installation.md) if you want those.
 
 Create `.env` in the repository root:
 
-```
+```ini
 OPENAI_API_KEY=sk-your-real-key
 ```
 

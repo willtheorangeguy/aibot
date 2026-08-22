@@ -6,7 +6,7 @@ evaluation logic exists in four copies that have drifted apart.
 
 ## Layout
 
-```
+```text
 aibot/
 ├── app.py                       433 lines — Flask app: routes, OpenAI helpers, feedback store
 ├── templates/index.html         272 lines — the whole front end, CSS and JS inline
@@ -23,7 +23,7 @@ aibot/
 
 Every entry point does the same thing:
 
-```
+```text
 prompt + responses[]
         │
         ├─ per response ──────────────────────────────────────────

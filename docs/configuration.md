@@ -11,7 +11,7 @@ port, the evaluation prompts, the American-unit word list — is a literal in th
 
 Create `.env` in the repository root:
 
-```
+```ini
 OPENAI_API_KEY=sk-your-real-key
 ```
 

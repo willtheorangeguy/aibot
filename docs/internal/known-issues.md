@@ -7,15 +7,15 @@ licensing decision rather than a documentation one.
 Ordered by severity. See [`docs/roadmap.md`](../roadmap.md) for the narrative version,
 which also covers deliberate non-goals.
 
-
 **14 open:** 3 high, 7 medium, 4 low.
 
 ## 1. Instruction following is graded by prompt-to-response similarity, which measures the opposite thing
 
-**Severity:** High  
+**Severity:** High
+
 **Where:** `fine_tune_checker.py` lines 33-45
 
-**What:**     similarity = util.cos_sim(prompt_embedding, resp_embedding)[0][0]
+**What:** `similarity = util.cos_sim(prompt_embedding, resp_embedding)[0][0]`
     if similarity > 0.8:   category = "Fully following"
     elif similarity > 0.4: category = "Partially following"
     else:                  category = "Not following"
@@ -30,7 +30,8 @@ The thresholds make it worse by looking calibrated. 0.8 and 0.4 are the kind of 
 
 ## 2. The comparison reason is told to report spelling errors it is never given
 
-**Severity:** High  
+**Severity:** High
+
 **Where:** `app.py` lines 171-177 and 259-286; same shape in `fine_tune_checker_openai.py`
 
 **What:** The spell-check block is commented out, so `spell_checks` stays `[]` for the whole request. Lines 261 and 267 then look responses up in it:
@@ -49,7 +50,8 @@ The failure is invisible from the interface. `spell_checks` is not rendered anyw
 
 ## 3. Both API diagnostics fail against a valid key
 
-**Severity:** High  
+**Severity:** High
+
 **Where:** `test_api_key.py` lines 24-26; `test_openai.py` lines 14-20
 
 **What:** Both request `model="gpt-5-mini"` and pass `max_tokens` (5 and 10 respectively). The GPT-5 family does not accept `max_tokens` on Chat Completions -- it requires `max_completion_tokens` -- so the request is rejected before the key is exercised. `test_api_key.py` catches it in its broad `except Exception` and prints `Other error`; `test_openai.py` prints `OpenAI connection failed`.
@@ -62,7 +64,8 @@ Even with the parameter corrected, budgets of 5 and 10 tokens would be consumed 
 
 ## 4. A LanguageTool server is started on every request and never closed
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `app.py` line 147
 
 **What:**     tool = language_tool_python.LanguageTool("en-AU")
@@ -77,7 +80,8 @@ It also makes the first request of every analysis slow for no reason -- server s
 
 ## 5. The few-shot examples are sorted best-first and then sliced worst-three
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `app.py` line 337 and line 60
 
 **What:** On write, `/provide_feedback` does:
@@ -95,7 +99,8 @@ Nothing surfaces the discrepancy, because both halves are individually reasonabl
 
 ## 6. The feedback loop the project is built around is unreachable from the interface
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `templates/index.html`; `app.py` -> `/provide_feedback`, `/analyze_improved`
 
 **What:** `templates/index.html` calls exactly two endpoints: `/analyze` and `/export_training_data`. `/provide_feedback` and `/analyze_improved` are not referenced anywhere in the repository, and there are no feedback controls in the page.
@@ -108,7 +113,8 @@ This is the feature the repository is named for: the README describes generating
 
 ## 7. The runtime data files are not gitignored, and CLAUDE.md says they are
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `.gitignore`; `CLAUDE.md` -> Runtime Data Files
 
 **What:** `CLAUDE.md` states: *These are generated at runtime and git-ignored:* `feedback_training_data.jsonl`, `few_shot_examples.json`. Neither name appears in `.gitignore`, which is otherwise a full stock Python template. Both are written into the working directory, which is the repository root.
@@ -121,7 +127,8 @@ The assertion is the harmful part rather than the omission. An agent or a person
 
 ## 8. Two checks measure something narrower than their labels
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `app.py` lines 192-211, duplicated in all three desktop scripts
 
 **What:** Grammar keeps only matches whose message contains the literal `American English`:
@@ -142,7 +149,8 @@ The unit check fires on substrings, so `inches` matches inside `pinches`, `tons`
 
 ## 9. Truthfulness is computed and never displayed in all three desktop scripts
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `fine_tune_checker.py`, `fine_tune_checker_openai.py`, `fine_tune_checker_web.py`
 
 **What:** Each builds `truthfulness_checks` with one model call per response, then reaches its display section -- which has blocks for evaluations, spelling and grammar, localisation, American units, conciseness and satisfaction comparisons, and none for truthfulness. `app.py` does render it.
@@ -155,7 +163,8 @@ The same omission in three files that were copied from one another is a good ill
 
 ## 10. requirements.txt is unpinned and is the union of four programs
 
-**Severity:** Medium  
+**Severity:** Medium
+
 **Where:** `requirements.txt`
 
 **What:** Seven lines, no version constraints of any kind: `flask`, `openai`, `language-tool-python`, `python-dotenv`, `sentence-transformers`, `pyenchant`, `ollama`. The web app imports the first four; `sentence-transformers` and `ollama` are used only by `fine_tune_checker.py`, and `pyenchant` only by two of the desktop scripts.
@@ -168,7 +177,8 @@ The union is the more immediate cost. Someone who only wants the web app is made
 
 ## 11. An unused pyenchant import makes a native dependency mandatory for nothing
 
-**Severity:** Low  
+**Severity:** Low
+
 **Where:** `fine_tune_checker_openai.py` line 3
 
 **What:** `import enchant` is at the top of the file. Its only consumer, the spell-check block, is commented out, and there is no other reference to `enchant` or to `spell` in the file.
@@ -179,7 +189,8 @@ The union is the more immediate cost. Someone who only wants the web app is made
 
 ## 12. The security fix branch has never been opened as a pull request
 
-**Severity:** Low  
+**Severity:** Low
+
 **Where:** branch `fix/flask-debug-off-by-default`; `app.py` line 433
 
 **What:**     app.run(debug=True, host="127.0.0.1", port=5000)
@@ -194,7 +205,8 @@ The fix exists and is written. It is sitting on a branch nobody can merge throug
 
 ## 13. fine_tune_checker_web.py is a near-duplicate whose name describes another file
 
-**Severity:** Low  
+**Severity:** Low
+
 **Where:** `fine_tune_checker_web.py` vs `fine_tune_checker_openai.py`
 
 **What:** The two files are 254 lines each and differ in three hunks: the spell check is live in `_web` and commented out in `_openai`; the comparison prompt in `_web` omits the response letters from its answer options; and the spelling/grammar message box is live in `_web`. Neither is a superset of the other. Despite the name, `_web` is a Tkinter desktop script -- the web application is `app.py`.
@@ -207,7 +219,8 @@ It is Low because nothing breaks -- but it is the clearest symptom of the four-w
 
 ## 14. export_training_data returns its error case with HTTP 200
 
-**Severity:** Low  
+**Severity:** Low
+
 **Where:** `app.py` lines 412-413
 
 **What:**     if not os.path.exists(FEEDBACK_FILE):
@@ -218,7 +231,6 @@ No status code, so Flask sends 200. Every other error path in the file passes an
 **Why it matters:** A client checking `res.ok` -- which the page does for `/analyze` -- treats this as a successful response carrying no data. It happens to work today only because the export handler reads `data.message || data.error`, so a second consumer written to the same convention as the rest of the API would get it wrong.
 
 **Suggested fix:** Return 404, and include `success: false` for consistency with the rest of the file.
-
 
 ---
 

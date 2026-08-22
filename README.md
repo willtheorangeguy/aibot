@@ -57,7 +57,7 @@ For the desktop version, `python fine_tune_checker_openai.py` (OpenAI) or `pytho
 
 ## Documentation
 
-Full documentation lives in [`docs/`](docs/README.md):
+Full documentation lives in [`docs/`](docs/index.md):
 [Quickstart](docs/quickstart.md) · [Installation](docs/installation.md) · [Usage](docs/usage.md) · [Configuration](docs/configuration.md) · [API](docs/api.md) · [Architecture](docs/architecture.md) · [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md)
 
 > **Read [`docs/roadmap.md`](docs/roadmap.md) before trusting a score.** Several checks measure something narrower than their label suggests, and one of the four entry points grades instruction following by a method that does not measure it.

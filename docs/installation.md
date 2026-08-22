@@ -16,7 +16,7 @@
 
 `requirements.txt` is seven unpinned lines:
 
-```
+```text
 flask
 openai
 language-tool-python
