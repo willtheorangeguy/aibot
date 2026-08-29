@@ -430,4 +430,9 @@ def export_training_data():
         return jsonify({'error': f'Failed to export training data: {str(e)}'}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    # Debug mode exposes the Werkzeug debugger, which allows arbitrary code
+    # execution. It stays off unless explicitly opted into via FLASK_DEBUG.
+    debug = os.getenv('FLASK_DEBUG', '').lower() in ('1', 'true', 'yes', 'on')
+    host = os.getenv('FLASK_HOST', '127.0.0.1')
+    port = int(os.getenv('FLASK_PORT', '5000'))
+    app.run(debug=debug, host=host, port=port)

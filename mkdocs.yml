@@ -1,0 +1,41 @@
+# Documentation configuration for aibot.
+#
+# Everything shared — theme, palette, markdown extensions, plugins,
+# validation — is inherited from the template repository. This file carries
+# only what makes this site this project.
+
+INHERIT: .mkdocs-shared/shared/mkdocs.base.yml
+
+site_name: aibot
+site_description: A grader for AI model responses covering instruction following, Australian English, units, conciseness, and truthfulness.
+site_author: willtheorangeguy
+
+site_url: https://williamvdg.me/aibot/
+
+repo_url: https://github.com/willtheorangeguy/aibot
+repo_name: willtheorangeguy/aibot
+edit_uri: edit/main/docs/
+
+copyright: Copyright &copy; willtheorangeguy
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Usage: usage.md
+  - Architecture: architecture.md
+  - API: api.md
+  - Help:
+      - Troubleshooting: troubleshooting.md
+      - FAQ: faq.md
+      - Roadmap: roadmap.md
+  - About:
+      - License: license.md
+      - Contributing: https://github.com/willtheorangeguy/.github/blob/main/CONTRIBUTING.md
+      - Code of Conduct: https://github.com/willtheorangeguy/.github/blob/main/CODE_OF_CONDUCT.md
+      - Security: https://github.com/willtheorangeguy/.github/blob/main/SECURITY.md
+
+exclude_docs: |
+  docs.instructions.md
+  internal/

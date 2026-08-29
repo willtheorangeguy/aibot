@@ -207,3 +207,13 @@ marimo/_lsp/
 __marimo__/
 .bandit/
 .recall/
+
+# --- Documentation build artifacts ---
+site/
+.mkdocs-shared/
+docs/stylesheets/
+docs/javascript/
+docs/images/favicon.svg
+overrides/main.html
+overrides/partials/
+overrides/.icons/
