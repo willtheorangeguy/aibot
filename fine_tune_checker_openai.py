@@ -1,3 +1,5 @@
+__version__ = "1.3.0"
+
 import tkinter as tk
 from tkinter import messagebox
 import enchant

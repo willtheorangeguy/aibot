@@ -55,6 +55,8 @@ Open <http://127.0.0.1:5000/>, paste a prompt and one to three responses, and pr
 
 For the desktop version, `python fine_tune_checker_openai.py` (OpenAI) or `python fine_tune_checker.py` (Ollama).
 
+Each application script records its release in `__version__` at the top of the file. Update all four scripts to match the release tag before creating it (for example, `1.3.0` for `v1.3.0`).
+
 ## Documentation
 
 Full documentation lives in [`docs/`](docs/index.md):
